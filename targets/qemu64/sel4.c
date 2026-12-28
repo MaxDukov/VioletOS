@@ -34,6 +34,19 @@ long k_retype(word untyped, word kind, word bits, word slot) {
   if (kind >= sizeof types / sizeof *types) return -1;
   return seL4_Untyped_Retype(untyped, types[kind], bits, seL4_CapInitThreadCNode, 0, 0, slot, 1);
 }
+// The interrupt proof's objects: a notification to signal, the IRQ claimed into
+// a slot and routed to it. The qemu64 build never calls these, so its image
+// keeps its exact bytes.
+long k_notification(word untyped, word slot) {
+  return seL4_Untyped_Retype(untyped, seL4_NotificationObject, seL4_NotificationBits,
+                             seL4_CapInitThreadCNode, 0, 0, slot, 1);
+}
+long k_irq_get(word irq, word slot) {
+  return seL4_IRQControl_Get(seL4_CapIRQControl, irq, seL4_CapInitThreadCNode, slot, seL4_WordBits);
+}
+long k_irq_set_notification(word handler, word notification) {
+  return seL4_IRQHandler_SetNotification(handler, notification);
+}
 // 0: mapped. 1: a page table is missing. 2: something is mapped there. Otherwise 0x100 + the kernel's error.
 static long map_result(long error) {
   return error == seL4_NoError ? 0 : error == seL4_FailedLookup ? 1 : error == seL4_DeleteFirst ? 2 : 0x100 + error;

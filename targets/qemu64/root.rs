@@ -356,6 +356,8 @@ extern "C" fn root_main(info: *mut u8) -> ! {
     let mut out = Uart;
     let ram: u64 = kernel.regions[..kernel.count].iter().filter(|r| !r.device).map(|r| 1u64 << r.bits).sum();
     let _ = writeln!(out, "VioletOS {}: seL4 {} kernel up, bootstrap task running", board::NAME, NATIVE.name);
+    #[cfg(violet_uart_irq)]
+    uart_irq_proof(&mut kernel, &mut out);
     let _ = writeln!(out, "qemu64: {} untyped regions, {} KiB of kernel-managed memory, {} free slots",
                      kernel.count, ram >> 10, kernel.slot_end - kernel.slot);
     let endpoint = match kernel.object(ENDPOINT) {
@@ -413,4 +415,63 @@ fn stop(out: &mut Uart, why: &str) -> ! {
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     stop(&mut Uart, "bootstrap task panic")
+}
+
+// ---- The interrupt-delivery proof: boards whose uart declares an "irq" ----
+// (kept after every existing line: the kernel embeds source line numbers of
+// this file's bounds-checked slicing into the image, and the qemu64 build's
+// bytes must not move; nothing below the proof's call site carries one.)
+
+#[cfg(violet_uart_irq)]
+extern "C" {
+    fn k_notification(untyped: usize, slot: usize) -> i64;
+    fn k_irq_get(irq: usize, slot: usize) -> i64;
+    fn k_irq_set_notification(handler: usize, notification: usize) -> i64;
+}
+
+/// Prove GICv2 interrupt delivery to userspace: make a notification, claim
+/// the uart's interrupt (`board::UART_IRQ`, an SPI) into a slot and route the
+/// handler to the notification, then block until the interrupt arrives. The
+/// trigger is one byte the console run writes to the guest's serial input;
+/// reading it back from the PL011 data register prints the proof and clears
+/// the interrupt.
+#[cfg(violet_uart_irq)]
+fn uart_irq_proof(kernel: &mut Sel4, out: &mut Uart) {
+    const NOTIFICATION_BITS: u8 = 5; // seL4_NotificationBits, non-MCS aarch64
+    let index = match bootstrap::memory_for(&kernel.regions[..kernel.count], NOTIFICATION_BITS) {
+        Some(index) => index,
+        None => stop(out, "no memory for the uart irq notification"),
+    };
+    let notification = match kernel.slot() {
+        Ok(slot) => slot,
+        Err(_) => stop(out, "no slot for the uart irq notification"),
+    };
+    if unsafe { k_notification(kernel.regions[index].cap, notification) } != 0 {
+        stop(out, "cannot make the uart irq notification");
+    }
+    kernel.regions[index].take(NOTIFICATION_BITS);
+    let handler = match kernel.slot() {
+        Ok(slot) => slot,
+        Err(_) => stop(out, "no slot for the uart irq handler"),
+    };
+    if unsafe { k_irq_get(board::UART_IRQ as usize, handler) } != 0 {
+        stop(out, "cannot claim the uart interrupt");
+    }
+    if unsafe { k_irq_set_notification(handler, notification) } != 0 {
+        stop(out, "cannot route the uart interrupt");
+    }
+    // The PL011 keeps its interrupt line low until the receiver interrupt is
+    // unmasked and the uart is enabled: CR (0x030) gets UARTEN|TXE|RXE, IMSC
+    // (0x038) gets RXIM. The trigger byte may already sit in the FIFO; QEMU
+    // (like the PL011) raises the line when the mask is set.
+    let base = UART_VA as *mut u32;
+    unsafe {
+        base.add(12).write_volatile(0x301);
+        base.add(14).write_volatile(1 << 4);
+    }
+    let mut badge = 0;
+    unsafe { k_receive(notification, &mut badge, core::ptr::null_mut(), 0) };
+    // PL011 data register at offset 0x000: reading it returns the received byte.
+    let byte = unsafe { (UART_VA as *mut u32).read_volatile() } as u8;
+    let _ = writeln!(out, "uart irq delivered: ok (received 0x{:02x})", byte);
 }

@@ -31,7 +31,8 @@ if str(REPO / "tools") not in sys.path:
     sys.path.insert(0, str(REPO / "tools"))
 import violet_toolchain as tc
 
-PATCHES = [REPO / "kernel/sel4/aarch64/linux-svc.patch"]
+PATCHES = [REPO / "kernel/sel4/aarch64/linux-svc.patch",
+           REPO / "kernel/sel4/aarch64/aarch64-8bit-asid.patch"]
 # Each variant's board device trees, matching config.cmake's KernelDTSList:
 # copied into src/plat/albus/ only when the built variant needs them.
 PLAT_FILES = {

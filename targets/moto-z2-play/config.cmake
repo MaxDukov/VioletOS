@@ -17,9 +17,15 @@ if(KernelPlatformAlbus)
     if(VioletHandsetBoard)
         list(APPEND KernelDTSList "src/plat/albus/board.dts" "src/plat/albus/albus-memory.dts")
         set(violet_timer_hz 19200000)
+        # The handset's CPU reports 16-bit ASIDs: stay on upstream semantics.
+        config_set(KernelArm8BitASID ARM_8BIT_ASID OFF)
     else()
         list(APPEND KernelDTSList "src/plat/albus/albus-qemu.dts")
         set(violet_timer_hz 62500000)
+        # QEMU TCG (and HVF hosts): the cortex-a53 model reports 8-bit ASIDs,
+        # which fails the kernel's 16-bit ASID check before userspace; run the
+        # QEMU bring-up kernel on the 8-bit ASID rotation (aarch64-8bit-asid.patch).
+        config_set(KernelArm8BitASID ARM_8BIT_ASID ON)
     endif()
     declare_default_headers(TIMER_FREQUENCY ${violet_timer_hz} MAX_IRQ 352 NUM_PPI 32
         TIMER drivers/timer/arm_generic.h INTERRUPT_CONTROLLER arch/machine/gic_v2.h)

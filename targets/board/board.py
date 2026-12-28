@@ -155,6 +155,8 @@ def constants(board):
     for label, device in sorted(board.get("devices", {}).items()):
         rows.append((f"{label.upper()}_PA", number(device["pa"], label), device.get("what", device.get("kind", label))))
         rows.append((f"{label.upper()}_SIZE", number(device["size"], label), ""))
+        if label == "uart" and "irq" in device:
+            rows.append(("UART_IRQ", number(device["irq"], label), "the uart's interrupt (SPI)"))
     return rows
 
 

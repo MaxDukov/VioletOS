@@ -58,11 +58,11 @@ def missing(lines, expected=EXPECTED):
     return None
 
 
-def boot(out, seconds, board="qemu64"):
+def boot(out, seconds, board="qemu64", trigger=True):
     out = Path(out)
     plan = json.loads((out / f"{board}.json").read_text())
     command = boards.emulator(boards.load(plan["board"]), [(out / plan["image"], plan["load"])], plan["entry"])
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE)
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ)
     deadline, pending, lines = time.time() + seconds, b"", []
@@ -79,6 +79,11 @@ def boot(out, seconds, board="qemu64"):
                 line = raw.decode(errors="replace").rstrip("\r")
                 lines.append(line)
                 print(line, flush=True)
+                if trigger and "seL4 aarch64 kernel up" in line:
+                    # One byte to the guest's serial input: the uart irq proof's trigger.
+                    process.stdin.write(b"V")
+                    process.stdin.flush()
+                    trigger = False
             if any(line.strip() == "qemu64: done" for line in lines):
                 break
     finally:
@@ -93,8 +98,10 @@ def main():
     parser.add_argument("--board", default="qemu64")
     parser.add_argument("--seconds", type=float, default=20)
     parser.add_argument("--expect", action="store_true")
+    parser.add_argument("--no-irq-trigger", action="store_true",
+                        help="boot without writing the uart irq proof's trigger byte")
     args = parser.parse_args()
-    lines = boot(args.out, args.seconds, args.board)
+    lines = boot(args.out, args.seconds, args.board, trigger=not args.no_irq_trigger)
     if args.expect:
         want = missing(lines)
         if want:

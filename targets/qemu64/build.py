@@ -253,7 +253,9 @@ SECTIONS {
                "board": out / "board.rs", "root": HERE / "root.rs"}
     (out / "root-crate.rs").write_text("#![no_std]\n#![allow(dead_code)]\n" + "".join(
         f"#[path={json.dumps(cas.rel_module_path(path, out, REPO))}] mod {name};\n" for name, path in modules.items()))
-    run(rust + ["--crate-type=staticlib", "root-crate.rs", "-o", "root.a"], env={**os.environ, "VIOLET_QEMU64_APP": str(out / "hello.elf"), "VIOLET_QEMU64_C_APP": str(out / "hello-c.elf")})
+    # The root crate compiles with the uart irq proof only where the board's uart declares an interrupt.
+    root_rust = rust + (["--cfg=violet_uart_irq"] if board["devices"]["uart"].get("irq") else [])
+    run(root_rust + ["--crate-type=staticlib", "root-crate.rs", "-o", "root.a"], env={**os.environ, "VIOLET_QEMU64_APP": str(out / "hello.elf"), "VIOLET_QEMU64_C_APP": str(out / "hello-c.elf")})
     run(common + incs + ["-DNDEBUG", "-std=gnu11", "-c", HERE / "sel4.c", "-o", "root-sel4.o"])
     root_va = address("root", "va")
     (out / "root.ld").write_text(f"""ENTRY(_start)
