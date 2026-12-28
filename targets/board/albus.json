@@ -1,0 +1,22 @@
+{
+  "name": "albus",
+  "title": "Motorola Moto Z2 Play (XT1710-09, Qualcomm MSM8953-Pro / Snapdragon 626)",
+  "arch": "aarch64",
+  "cpu": "cortex-a53",
+  "cores": 8,
+  "kernel": {"platform": "albus", "build": "targets/moto-z2-play/build.py", "timer_hz": 19200000, "interrupt_controller": "gic-v2"},
+  "memory": {
+    "ram": {"pa": "0x80000000", "size": "0x80000000", "what": "UNVERIFIED placeholder: first bank of the 4/64 unit (2 GiB); the bank layout hardens at the device probe"},
+    "regions": {
+      "cont_splash": {"pa": "0x90001000", "size": "0x13ff000", "what": "the bootloader's lit framebuffer, 1080x1920"},
+      "ramoops": {"pa": "0xef000000", "size": "0x80000", "what": "pstore/ramoops console record"}
+    }
+  },
+  "devices": {
+    "gic_distributor": {"kind": "gic-v2", "pa": "0x0b000000", "size": "0x1000", "owner": "kernel"},
+    "gic_cpu": {"kind": "gic-v2", "pa": "0x0b002000", "size": "0x1000", "owner": "kernel"},
+    "uart": {"kind": "qcom-msm-hsl", "pa": "0x078af000", "size": "0x1000", "what": "blsp1_uart2, the factory console (ttyHSL0); no driver in this project"},
+    "emmc": {"kind": "qcom-sdhci", "pa": "0x07824000", "size": "0x1000", "what": "eMMC core+hc+cmdq window; the driver comes later"}
+  },
+  "absent": ["display", "touch", "storage", "radio", "audio", "camera", "power"]
+}
