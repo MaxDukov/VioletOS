@@ -45,6 +45,16 @@ EXPECTED = [
     "qemu64: done",
 ]
 
+# The albus-qemu console keeps every qemu64 line's literal text (the "qemu64:"
+# prefixes are cosmetic on every board) but boots under its own name: its first
+# line says albus-qemu, and the interrupt-delivery proof follows it directly.
+# Extra console lines between expected ones (musl's "unhandled Linux call
+# openat", the pid-2 stop line's "pc 0x400b44" suffix) need no entry here: the
+# check matches substrings in order.
+ALBUS_EXPECTED = ["VioletOS albus-qemu: seL4 aarch64 kernel up, bootstrap task running",
+                  "uart irq delivered: ok (received 0x56)", *EXPECTED[1:]]
+EXPECTED_BY_BOARD = {"albus-qemu": ALBUS_EXPECTED}
+
 
 def missing(lines, expected=EXPECTED):
     """The first expected line not found in order, or None when all are there."""
@@ -106,7 +116,7 @@ def main():
     args = parser.parse_args()
     lines = boot(args.out, args.seconds, args.board, trigger=not args.no_irq_trigger)
     if args.expect:
-        want = missing(lines)
+        want = missing(lines, EXPECTED_BY_BOARD.get(args.board, EXPECTED))
         if want:
             sys.exit(f"qemu64: the console never showed: {want}")
         print("qemu64: every expected line was printed")
