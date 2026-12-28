@@ -1,0 +1,47 @@
+// Moto Z2 Play (albus, MSM8953-Pro) handset kernel device tree: the shape of
+// targets/moto-g-play-2024/board.dts with the factory facts from the dump at
+// ~/moto-z2-play-backup/dts/albus_6.dts. Kernel printing is off
+// (KernelPrinting=OFF), so there is no console node: /chosen only names the
+// kernel devices, which is all seL4's hardware generation reads. One cpu@0 —
+// compilation does not depend on the full CPU list; the handset's eight cores
+// come from VIOLET_CORES (targets/moto-z2-play/build.py).
+/dts-v1/;
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    interrupt-parent = <&gic>;
+    compatible = "motorola,albus", "qcom,msm8953";
+    chosen {
+        seL4,kernel-devices = &gic, &timer;
+    };
+    cpus {
+        #address-cells = <2>;
+        #size-cells = <0>;
+        cpu@0 { device_type = "cpu"; compatible = "arm,armv8"; enable-method = "psci"; reg = <0x0 0x0>; };
+    };
+    psci {
+        compatible = "arm,psci-1.0";
+        method = "smc";
+    };
+    /* Placeholder 2 GiB bank, unverified: Task 3 resolves it against the real
+     * bootloader memory map on hardware. */
+    memory@80000000 {
+        device_type = "memory";
+        reg = <0x0 0x80000000 0x0 0x80000000>;
+    };
+    gic: interrupt-controller@b000000 {
+        compatible = "arm,cortex-a15-gic";
+        #interrupt-cells = <3>;
+        interrupt-controller;
+        reg = <0x0 0x0b000000 0x0 0x1000 0x0 0x0b002000 0x0 0x1000>;
+    };
+    /* Qualcomm MSM8953 ARMv8 generic timer PPIs from the factory dump
+     * (albus_6.dts): sec-phys=2 (IRQ 18), nonsec=3 (IRQ 19), virt=4 (IRQ 20,
+     * the kernel's KERNEL_TIMER_IRQ with HypervisorSupport off), hyp=1
+     * (IRQ 17), at 19.2 MHz. */
+    timer: timer {
+        compatible = "arm,armv8-timer";
+        interrupts = <1 2 0xff08>, <1 3 0xff08>, <1 4 0xff08>, <1 1 0xff08>;
+        clock-frequency = <19200000>;
+    };
+};

@@ -1,0 +1,29 @@
+// Moto Z2 Play (albus) firmware memory reservations, from the factory dump's
+// reserved-memory node (~/moto-z2-play-backup/dts/albus_6.dts). The nine
+// fixed carveouts are listed at their factory addresses; the five
+// shared-dma-pool regions (venus, secure, qseecom, adsp, gpu) have no factory
+// address — Linux places them at runtime — so they carry only their factory
+// sizes. seL4's generation ignores this node (devices come from /chosen,
+// memory from the memory node); it records the phone's facts later phases
+// build on, and dtc folds it into kernel.dtb.
+/ {
+    reserved-memory {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+        other_ext_region@84300000 { no-map; reg = <0x0 0x84300000 0x0 0x02500000>; };
+        modem_region@86c00000 { no-map-fixup; reg = <0x0 0x86c00000 0x0 0x06a00000>; };
+        adsp_fw_region@8d600000 { no-map; reg = <0x0 0x8d600000 0x0 0x01100000>; };
+        wcnss_fw_region@8e700000 { no-map; reg = <0x0 0x8e700000 0x0 0x00700000>; };
+        venus_region { compatible = "shared-dma-pool"; reusable; alloc-ranges = <0x0 0x80000000 0x0 0x10000000>; alignment = <0x0 0x00400000>; size = <0x0 0x00800000>; };
+        secure_region { compatible = "shared-dma-pool"; reusable; alignment = <0x0 0x00400000>; size = <0x0 0x09800000>; };
+        qseecom_region { compatible = "shared-dma-pool"; reusable; alignment = <0x0 0x00400000>; size = <0x0 0x01000000>; };
+        adsp_region { compatible = "shared-dma-pool"; reusable; size = <0x0 0x00400000>; };
+        dfps_data_mem@90000000 { reg = <0x0 0x90000000 0x0 0x1000>; };
+        cont_splash_mem@90001000 { reg = <0x0 0x90001000 0x0 0x013ff000>; };
+        gpu_region { compatible = "shared-dma-pool"; reusable; alloc-ranges = <0x0 0x80000000 0x0 0x10000000>; alignment = <0x0 0x00400000>; size = <0x0 0x00800000>; };
+        ramoops@ef000000 { no-map; reg = <0x0 0xef000000 0x0 0x80000>; };
+        tzlog_bck_mem@eefe4000 { no-map; reg = <0x0 0xeefe4000 0x0 0x2000>; };
+        wdog_cpuctx_mem@eefe6000 { no-map; reg = <0x0 0xeefe6000 0x0 0x1a000>; };
+    };
+};
