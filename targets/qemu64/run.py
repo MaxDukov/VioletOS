@@ -52,7 +52,7 @@ EXPECTED = [
 # Extra console lines between expected ones (musl's "unhandled Linux call
 # openat") and trailing text on an expected line (the pid-2 stop line's
 # "pc 0x400b44") need no entry here: the check matches substrings in order.
-ALBUS_EXPECTED = ["VioletOS albus-qemu: seL4 aarch64 kernel up, bootstrap task running",
+ALBUS_EXPECTED = [EXPECTED[0].replace("qemu64", "albus-qemu"),
                   "uart irq delivered: ok (received 0x56)", *EXPECTED[1:]]
 EXPECTED_BY_BOARD = {"albus-qemu": ALBUS_EXPECTED}
 

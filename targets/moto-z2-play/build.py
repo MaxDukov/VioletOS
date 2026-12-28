@@ -10,7 +10,8 @@ the kernel CMake build directory (kernel.elf and the generated libsel4
 headers); targets/qemu64/build.py's build_kernel() loads this module through
 the board JSON and calls build(out). Unlike kernel/sel4/aarch64, the albus
 platform has no delta manifest and no build CAS yet: nothing here is
-delta-reviewed, so the pinned upstream tree is trusted after linux-svc.patch.
+delta-reviewed, so the pinned upstream tree is trusted after linux-svc.patch
+plus aarch64-8bit-asid.patch.
 
 Default output: build/sel4/albus-qemu-kernel (kernel/kernel.elf).
 """

@@ -5,7 +5,9 @@
 // address — Linux places them at runtime — so they carry only their factory
 // sizes. seL4's generation ignores this node (devices come from /chosen,
 // memory from the memory node); it records the phone's facts later phases
-// build on, and dtc folds it into kernel.dtb.
+// build on, and dtc folds it into kernel.dtb. Node names follow the factory
+// dump — its label when one is given (the @-suffixed nodes), its node name
+// otherwise (the shared pools); `ramoops` is named per the plan brief.
 / {
     reserved-memory {
         #address-cells = <2>;

@@ -23,8 +23,8 @@
         compatible = "arm,psci-1.0";
         method = "smc";
     };
-    /* Placeholder 2 GiB bank, unverified: Task 3 resolves it against the real
-     * bootloader memory map on hardware. */
+    /* Placeholder 2 GiB bank, unverified: the later device-probe phase resolves
+     * it against the real bootloader memory map on hardware. */
     memory@80000000 {
         device_type = "memory";
         reg = <0x0 0x80000000 0x0 0x80000000>;
