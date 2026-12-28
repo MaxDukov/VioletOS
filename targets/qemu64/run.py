@@ -3,7 +3,8 @@
     python3 targets/qemu64/run.py [--out DIR] [--board NAME] [--seconds N] [--expect] [--no-irq-trigger]
 
 Stops when the bootstrap task prints "qemu64: done", or after N seconds.
-With --expect, exits non-zero unless every line in EXPECTED was printed, in order.
+With --expect, exits non-zero unless every line of the board's expected list
+(EXPECTED_BY_BOARD, chosen by --board, defaulting to EXPECTED) was printed, in order.
 """
 import argparse
 import json
@@ -49,8 +50,8 @@ EXPECTED = [
 # prefixes are cosmetic on every board) but boots under its own name: its first
 # line says albus-qemu, and the interrupt-delivery proof follows it directly.
 # Extra console lines between expected ones (musl's "unhandled Linux call
-# openat", the pid-2 stop line's "pc 0x400b44" suffix) need no entry here: the
-# check matches substrings in order.
+# openat") and trailing text on an expected line (the pid-2 stop line's
+# "pc 0x400b44") need no entry here: the check matches substrings in order.
 ALBUS_EXPECTED = ["VioletOS albus-qemu: seL4 aarch64 kernel up, bootstrap task running",
                   "uart irq delivered: ok (received 0x56)", *EXPECTED[1:]]
 EXPECTED_BY_BOARD = {"albus-qemu": ALBUS_EXPECTED}

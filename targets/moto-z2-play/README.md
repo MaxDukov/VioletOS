@@ -19,9 +19,12 @@ is not needed yet.
       make albus-bringup        # build + boot + check, local only
 
 - **Handset kernel** (`--target albus`): the factory-derived device tree
-  (`board.dts` + `albus-memory.dts`) at the MSM8953's 19.2 MHz, eight cores. It
-  compiles and passes `targets/board/board.py check`; it has never been booted,
-  because the phone has no loader yet.
+  (`board.dts` + `albus-memory.dts`) at the MSM8953's 19.2 MHz, eight cores.
+
+      python3 targets/moto-z2-play/build.py --target albus --out build/sel4/albus-kernel
+
+  It compiles and passes `targets/board/board.py check`; it has never been
+  booted, because the phone has no loader yet.
 
 ## What the QEMU bring-up proves
 
