@@ -58,9 +58,9 @@ def missing(lines, expected=EXPECTED):
     return None
 
 
-def boot(out, seconds):
+def boot(out, seconds, board="qemu64"):
     out = Path(out)
-    plan = json.loads((out / "qemu64.json").read_text())
+    plan = json.loads((out / f"{board}.json").read_text())
     command = boards.emulator(boards.load(plan["board"]), [(out / plan["image"], plan["load"])], plan["entry"])
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     selector = selectors.DefaultSelector()
@@ -90,10 +90,11 @@ def boot(out, seconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=REPO / "build/sel4/qemu64")
+    parser.add_argument("--board", default="qemu64")
     parser.add_argument("--seconds", type=float, default=20)
     parser.add_argument("--expect", action="store_true")
     args = parser.parse_args()
-    lines = boot(args.out, args.seconds)
+    lines = boot(args.out, args.seconds, args.board)
     if args.expect:
         want = missing(lines)
         if want:

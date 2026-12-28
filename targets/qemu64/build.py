@@ -125,11 +125,13 @@ def boot_image(out, board, kernel, root, root_entry, common, run, verify=None):
     tables_pa = loader_pa + layout.PAGE
     tables, lower, upper = layout.boot_tables(tables_pa, kernel_va, address("kernel"), address("kernel", "size"))
     distributor = boards.number(board["devices"]["gic_distributor"]["pa"], "gic")
-    redistributor = boards.number(board["devices"]["gic_redistributor"]["pa"], "gic")
-    defines = {"GICD_BASE": distributor, "GICR_IGROUPR0": redistributor + 0x10080, "TABLE_LOWER": lower, "TABLE_UPPER": upper,
+    redistributor = board["devices"].get("gic_redistributor")
+    defines = {"GICD_BASE": distributor, **({"GICR_IGROUPR0": boards.number(redistributor["pa"], "gic") + 0x10080} if redistributor else {}),
+               "TABLE_LOWER": lower, "TABLE_UPPER": upper,
                "CORES": cores(board),
                "ROOT_PA_START": address("root"), "ROOT_PA_END": address("root") + len(root),
                "ROOT_PV_OFFSET": address("root") - root_va, "ROOT_ENTRY": root_entry, "KERNEL_ENTRY": kernel_entry}
+    gic_v3 = ["-DGIC_V3=1"] if redistributor else []
     verifier, verified = b"", None
     if verify is not None:
         verifier_pa = loader_pa + VERIFIER_OFFSET
@@ -161,7 +163,7 @@ def boot_image(out, board, kernel, root, root_entry, common, run, verify=None):
         defines.update(VERIFY_ENTRY=marks["verify64"], VERIFY_STACK=marks["verify_stack"])
         verified = {"manifest": manifest, "kernel": address("kernel"), "kernel_bytes": len(kernel_image),
                     "root": address("root"), "root_bytes": len(root)}
-    run(common + [f"-D{name}={value:#x}" for name, value in defines.items()] + ["-c", HERE / "entry.S", "-o", "entry.o"])
+    run(common + [f"-D{name}={value:#x}" for name, value in defines.items()] + gic_v3 + ["-c", HERE / "entry.S", "-o", "entry.o"])
     (out / "entry.ld").write_text(f"ENTRY(_start)\nSECTIONS {{ . = {loader_pa:#x}; .text : {{ *(.text*) }} /DISCARD/ : {{ *(.comment) *(.note*) }} }}")
     run([ld, "-T", "entry.ld", "entry.o", "-o", "entry.elf"])
     run([objcopy, "-O", "binary", "entry.elf", "entry.bin"])
@@ -181,9 +183,9 @@ def boot_image(out, board, kernel, root, root_entry, common, run, verify=None):
     stage = (out / "stage.bin").read_bytes()
     if len(stage) != layout.PAGE or len(stage) + len(blob) > address("staging", "size"):
         sys.exit("the staged image does not fit its region")
-    (out / "qemu64.bin").write_bytes(stage + blob)
+    (out / f"{board['name']}.bin").write_bytes(stage + blob)
     # The cores the kernel and the stub start: QEMU must be given exactly these (tools/run.py).
-    plan = {"board": board["name"], "image": "qemu64.bin", "load": staging, "entry": staging,
+    plan = {"board": board["name"], "image": f"{board['name']}.bin", "load": staging, "entry": staging,
             "cores": cores(board)}
     if verified:
         import boot_manifest
@@ -197,12 +199,12 @@ def boot_image(out, board, kernel, root, root_entry, common, run, verify=None):
         plan["verified"] = {"kernel": [at(verified["kernel"]), verified["kernel_bytes"]],
                             "root": [at(verified["root"]), verified["root_bytes"]],
                             "version": boot_manifest.parse(verified["manifest"]).version}
-    (out / "qemu64.json").write_text(json.dumps(plan, indent=2) + "\n")
+    (out / f"{board['name']}.json").write_text(json.dumps(plan, indent=2) + "\n")
     return len(kernel_image)
 
 
-def build(out):
-    board = boards.load("qemu64")
+def build(out, board_name="qemu64"):
+    board = boards.load(board_name)
     arch = boards.ARCHES[board["arch"]]
     regions = board["memory"]["regions"]
     address = lambda name, key="pa": boards.number(regions[name][key], name)
@@ -274,7 +276,9 @@ SECTIONS {{
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=REPO / "build/sel4/qemu64")
-    build(parser.parse_args().out)
+    parser.add_argument("--board", default="qemu64")
+    args = parser.parse_args()
+    build(args.out, args.board)
 
 
 if __name__ == "__main__":

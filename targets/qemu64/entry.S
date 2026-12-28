@@ -50,9 +50,11 @@ _start:
     b.ne    stop                    // only EL1: the kernel is not built as a hypervisor
     // As the handset's firmware does: every private interrupt of this core
     // and every SPI on the distributor is non-secure Group 1.
+#ifdef GIC_V3
     ldr     x9, =GICR_IGROUPR0
     mov     w10, #0xffffffff
     str     w10, [x9]
+#endif
     // And every SPI (INTID 32..32*(ITLinesNumber+1)-1) is non-secure Group 1
     // (seL4 skips GICD_IGROUPRn on CONFIG_PLAT_ELLIS because handset TZ does
     // it; QEMU resets SPIs to Group 0 unless the stub sets them here).
@@ -109,10 +111,12 @@ _start:
 secondary:
     msr     daifset, #0xf
     mov     x19, x0
+#ifdef GIC_V3
     ldr     x9, =GICR_IGROUPR0
     add     x9, x9, x19, lsl #17
     mov     w10, #0xffffffff
     str     w10, [x9]
+#endif
     boot_mmu
     msr     tpidr_el1, x19
 #endif
