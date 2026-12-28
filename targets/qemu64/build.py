@@ -1,6 +1,6 @@
 """Build the qemu64 image: the AArch64 kernel, the bootstrap task with its test program, and the entry stub.
 
-    python3 targets/qemu64/build.py [--out DIR]     default build/sel4/qemu64
+    python3 targets/qemu64/build.py [--out DIR]     default build/sel4/<board>
 
 Writes DIR/qemu64.bin (one file QEMU loads at the start of RAM) and
 DIR/qemu64.json (where to load it and where to start). Nothing here touches
@@ -204,7 +204,10 @@ def boot_image(out, board, kernel, root, root_entry, common, run, verify=None):
 
 
 def build(out, board_name="qemu64"):
-    board = boards.load(board_name)
+    try:
+        board = boards.load(board_name)
+    except boards.BoardError as e:
+        sys.exit(f"board: {e}")
     arch = boards.ARCHES[board["arch"]]
     regions = board["memory"]["regions"]
     address = lambda name, key="pa": boards.number(regions[name][key], name)
@@ -277,9 +280,11 @@ SECTIONS {{
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", type=Path, default=REPO / "build/sel4/qemu64")
+    parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--board", default="qemu64")
     args = parser.parse_args()
+    if args.out is None:
+        args.out = REPO / "build/sel4" / args.board
     build(args.out, args.board)
 
 

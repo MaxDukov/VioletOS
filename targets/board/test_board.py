@@ -75,6 +75,21 @@ class Descriptions(unittest.TestCase):
         self.assertIn("#define BOARD_TIMER_HZ 0xc65d40ull", header)
         self.assertIn("#define BOARD_FRAMEBUFFER_PA 0x79450000ull", header)
 
+    def test_albus_qemu_declares_the_uart_irq_qemu64_does_not(self):
+        # The interrupt-delivery proof needs the PL011's SPI in the generated
+        # constants; qemu64's uart declares no irq, so it has no such constant.
+        self.assertIn("pub const UART_IRQ: u64 = 0x21;", boards.rust(boards.load("albus-qemu")))
+        self.assertNotIn("pub const UART_IRQ", boards.rust(boards.load("qemu64")))
+
+    def test_qemu64_keeps_the_default_expected_list(self):
+        # run.py's board mapping only adds albus-qemu: qemu64 falls through to
+        # EXPECTED itself, and ALBUS_EXPECTED's first line is the qemu64 line
+        # under the albus-qemu name.
+        sys.path.insert(0, str(boards.REPO / "targets/qemu64"))
+        import run
+        self.assertTrue(run.EXPECTED_BY_BOARD.get("qemu64", run.EXPECTED) is run.EXPECTED)
+        self.assertEqual(run.ALBUS_EXPECTED[0], "VioletOS albus-qemu: seL4 aarch64 kernel up, bootstrap task running")
+
     def test_emulator_command_comes_from_the_board(self):
         command = boards.emulator(boards.load("qemu64"), [("a,b.bin", 0x48000000)], 0x48000000)
         self.assertEqual(command[:7], ["qemu-system-aarch64", "-machine", "virt,gic-version=3", "-cpu", "cortex-a53", "-smp", "4"])

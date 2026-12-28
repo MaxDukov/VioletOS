@@ -23,8 +23,14 @@ is not needed yet.
 
       python3 targets/moto-z2-play/build.py --target albus --out build/sel4/albus-kernel
 
-  It compiles and passes `targets/board/board.py check`; it has never been
-  booted, because the phone has no loader yet.
+  Nothing in this variant is bootable on the phone yet: it has no loader, and
+  the memory node is the unverified 2 GiB first-bank placeholder that covers
+  all 14 factory carveouts — seL4 ignores `/reserved-memory` (`albus-memory.dts`
+  only records the phone's facts for later phases, it does not constrain the
+  kernel), so the real layout must later be expressed as exclusions in the
+  memory node (the `moto-radio-memory.dts` pattern). The kernel variant
+  compiles, and the board JSONs pass `targets/board/board.py check`; it has
+  never been booted.
 
 ## What the QEMU bring-up proves
 

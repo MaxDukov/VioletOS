@@ -8,9 +8,7 @@
   "memory": {
     "ram": {"pa": "0x40000000", "size": "0x40000000", "what": "RAM QEMU gives the machine (-m 1G)"},
     "kernel_ram": [
-      {"pa": "0x40000000", "size": "0x01000000"},
-      {"pa": "0x41300000", "size": "0x00d00000"},
-      {"pa": "0x42700000", "size": "0x01500000"}
+      {"pa": "0x40000000", "size": "0x40000000"}
     ],
     "regions": {
       "kernel": {"pa": "0x40000000", "size": "0x00400000", "what": "kernel image and its zeroed data"},

@@ -71,7 +71,11 @@ def missing(lines, expected=EXPECTED):
 
 def boot(out, seconds, board="qemu64", trigger=True):
     out = Path(out)
-    plan = json.loads((out / f"{board}.json").read_text())
+    plan_path = out / f"{board}.json"
+    try:
+        plan = json.loads(plan_path.read_text())
+    except FileNotFoundError:
+        sys.exit(f"{plan_path} does not exist: build the board first (--board, --out)")
     command = boards.emulator(boards.load(plan["board"]), [(out / plan["image"], plan["load"])], plan["entry"])
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE)
     selector = selectors.DefaultSelector()
@@ -108,13 +112,15 @@ def boot(out, seconds, board="qemu64", trigger=True):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", type=Path, default=REPO / "build/sel4/qemu64")
+    parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--board", default="qemu64")
     parser.add_argument("--seconds", type=float, default=20)
     parser.add_argument("--expect", action="store_true")
     parser.add_argument("--no-irq-trigger", action="store_true",
                         help="boot without writing the uart irq proof's trigger byte")
     args = parser.parse_args()
+    if args.out is None:
+        args.out = REPO / "build/sel4" / args.board
     lines = boot(args.out, args.seconds, args.board, trigger=not args.no_irq_trigger)
     if args.expect:
         want = missing(lines, EXPECTED_BY_BOARD.get(args.board, EXPECTED))
