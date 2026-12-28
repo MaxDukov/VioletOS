@@ -1,0 +1,35 @@
+// Moto Z2 Play (albus) QEMU bring-up device tree: `qemu-system-aarch64 -M
+// virt`'s fixed GICv2 layout and its 62.5 MHz TCG counter, one Cortex-A53,
+// 1 GiB of RAM. The handset variant builds from board.dts + albus-memory.dts
+// instead (19.2 MHz). Kernel printing is off (KernelPrinting=OFF), so there is
+// no UART node. /chosen only names the kernel devices (as the ellis
+// kernel-overlay.dts does): seL4's hardware generation reads them from there.
+/dts-v1/;
+/ {
+    compatible = "linux,dummy-virt";
+    #address-cells = <2>;
+    #size-cells = <2>;
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        cpu@0 { device_type = "cpu"; compatible = "arm,cortex-a53"; reg = <0>; };
+    };
+    gic: interrupt-controller@8000000 {
+        compatible = "arm,cortex-a15-gic";
+        interrupt-controller;
+        #interrupt-cells = <3>;
+        interrupt-parent = <&gic>;
+        interrupts = <1 9 4>;
+        reg = <0 0x08000000 0 0x1000 0 0x08010000 0 0x2000>;
+    };
+    timer {
+        compatible = "arm,armv8-timer";
+        interrupt-parent = <&gic>;
+        interrupts = <1 13 8 1 14 8 1 11 8 1 10 8>;
+        clock-frequency = <62500000>;
+    };
+    chosen {
+        seL4,kernel-devices = &gic, &{/timer};
+    };
+    memory { device_type = "memory"; reg = <0 0x40000000 0 0x40000000>; };
+};
