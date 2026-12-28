@@ -36,7 +36,8 @@ port notes' plan §5.2–§5.3; §5.1 (the device probe) is a separate manual st
      CMake build directory), with `--target qemu` (QEMU virt base DTS) and `--target albus`
      (phone base DTS). Patches applied: `linux-svc.patch` only, from the AArch64 set.
 2. `targets/board/albus.json` — the phone: RAM base `0x80000000` with an **unverified**
-   placeholder size (see Decided), framebuffer/cont_splash, ramoops, GICv2 addresses, timer
+   placeholder bank (4/64 unit; first bank 2 GiB — see Decided), framebuffer/cont_splash,
+   ramoops, GICv2 addresses, timer
    19.2 MHz; every device without a driver listed as
    `absent` (the `qemu64.json` precedent), so `board.py check` accepts it now and grows as
    drivers land.
@@ -146,13 +147,14 @@ CAS keys and delta manifests byte-identical.
   19.2 MHz + phone DTS when ON. Headers that disagree with the machine are a lying fact this
   repository does not tolerate (`board.py` FACTS already cross-checks qemu64's timer), and
   the ellis precedent shows the shape.
-- **Phone RAM placeholder (my call until measured):** `albus.json` and the handset DTS pin
-  one bank at `0x80000000`, size 3 GiB (`0xc0000000`), explicitly marked unverified — the
-  DTS's `memory` node is empty (aboot fills it), and the retail unit is 3/32 or 4/64 GiB.
-  Under-declaring is safe (the kernel just sees less RAM). The fact hardens from the device
-  probe (§5.1) or a TWRP read (`/proc/device-tree/memory/reg`); if the second bank lands
-  above 4 GiB, `board.py`'s single-range `memory.ram` needs extending then — a noted
-  follow-up, not this project.
+- **Phone RAM placeholder (measured variant, unverified layout):** the unit is the **4/64**
+  retail variant, so 4 GiB total — but msm8953 splits 4 GiB across banks (commonly a second
+  bank above 4 GiB, which `board.py`'s single-range `memory.ram` cannot express), and the
+  DTS's `memory` node is empty (aboot fills it). `albus.json` and the handset DTS pin the
+  first bank `0x80000000`, size 2 GiB (`0x80000000`), explicitly marked unverified —
+  under-declaring is safe (the kernel just sees less RAM). The bank layout hardens from the
+  device probe (§5.1) or a TWRP read (`/proc/device-tree/memory/reg`); if a second bank
+  exists, extending `board.py`'s schema for it is a noted follow-up, not this project.
 - The builder check (2026-12-27) raised exactly these four points; each is folded into the
   bullets above.
 - Naming: `make albus-bringup` for this target; `make albus64` stays free for the future
