@@ -22,9 +22,9 @@ if(KernelPlatformAlbus)
     else()
         list(APPEND KernelDTSList "src/plat/albus/albus-qemu.dts")
         set(violet_timer_hz 62500000)
-        # QEMU TCG (and HVF hosts): the cortex-a53 model reports 8-bit ASIDs,
-        # which fails the kernel's 16-bit ASID check before userspace; run the
-        # QEMU bring-up kernel on the 8-bit ASID rotation (aarch64-8bit-asid.patch).
+        # The kernel's check16BitASID() blocks boot on the QEMU cortex-a53
+        # model; with aarch64-8bit-asid.patch the check passes regardless of
+        # accelerator (the ellis platform's QEMU branch does the same).
         config_set(KernelArm8BitASID ARM_8BIT_ASID ON)
     endif()
     declare_default_headers(TIMER_FREQUENCY ${violet_timer_hz} MAX_IRQ 352 NUM_PPI 32

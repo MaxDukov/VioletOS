@@ -418,9 +418,10 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
 }
 
 // ---- The interrupt-delivery proof: boards whose uart declares an "irq" ----
-// (kept after every existing line: the kernel embeds source line numbers of
-// this file's bounds-checked slicing into the image, and the qemu64 build's
-// bytes must not move; nothing below the proof's call site carries one.)
+// (kept after every existing line: rustc embeds core::panic::Location line
+// numbers of this file's bounds-checked slicing into the image, and the
+// qemu64 build's bytes must not move; nothing below the proof's call site
+// carries one.)
 
 #[cfg(violet_uart_irq)]
 extern "C" {
@@ -461,9 +462,10 @@ fn uart_irq_proof(kernel: &mut Sel4, out: &mut Uart) {
         stop(out, "cannot route the uart interrupt");
     }
     // The PL011 keeps its interrupt line low until the receiver interrupt is
-    // unmasked and the uart is enabled: CR (0x030) gets UARTEN|TXE|RXE, IMSC
-    // (0x038) gets RXIM. The trigger byte may already sit in the FIFO; QEMU
-    // (like the PL011) raises the line when the mask is set.
+    // unmasked: CR (0x030) gets 0x301 — UARTEN plus the CTSEN|RTSEN flow
+    // control bits (QEMU's PL011 model doesn't gate receive on RXE) — and
+    // IMSC (0x038) gets RXIM. The trigger byte may already sit in the FIFO;
+    // QEMU (like the PL011) raises the line when the mask is set.
     let base = UART_VA as *mut u32;
     unsafe {
         base.add(12).write_volatile(0x301);

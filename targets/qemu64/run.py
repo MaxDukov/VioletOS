@@ -1,6 +1,6 @@
 """Boot the qemu64 image and show its serial console.
 
-    python3 targets/qemu64/run.py [--out DIR] [--seconds N] [--expect]
+    python3 targets/qemu64/run.py [--out DIR] [--board NAME] [--seconds N] [--expect] [--no-irq-trigger]
 
 Stops when the bootstrap task prints "qemu64: done", or after N seconds.
 With --expect, exits non-zero unless every line in EXPECTED was printed, in order.
@@ -81,9 +81,12 @@ def boot(out, seconds, board="qemu64", trigger=True):
                 print(line, flush=True)
                 if trigger and "seL4 aarch64 kernel up" in line:
                     # One byte to the guest's serial input: the uart irq proof's trigger.
-                    process.stdin.write(b"V")
-                    process.stdin.flush()
                     trigger = False
+                    try:
+                        process.stdin.write(b"V")
+                        process.stdin.flush()
+                    except BrokenPipeError:
+                        pass  # qemu already exited; the run is ending anyway
             if any(line.strip() == "qemu64: done" for line in lines):
                 break
     finally:
