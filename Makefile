@@ -44,6 +44,11 @@ qemu64: qemu64-image
 albus-bringup: setup
 	$(PYTHON) targets/qemu64/build.py --board albus-qemu --out build/sel4/albus-qemu
 	$(PYTHON) targets/qemu64/run.py --board albus-qemu --out build/sel4/albus-qemu --expect
+.PHONY: albus-probe
+ALBUS_DT ?= $(HOME)/moto-z2-play-backup/dt.img
+ALBUS_RAMDISK ?=
+albus-probe:
+	$(PYTHON) targets/moto-z2-play/probe/build.py --dt $(ALBUS_DT) $(if $(ALBUS_RAMDISK),--ramdisk $(ALBUS_RAMDISK)) --out build/albus-probe
 setup: $(VENV)/.deps
 $(VENV)/.deps: tools/requirements-sel4.txt
 	@PY=$$( $(PYTHON) -c 'import glob, os, shutil, subprocess, sys; cands = [sys.executable] + [shutil.which(n) for n in ("python3.13","python3.12","python3.11","python3.10")] + sorted(glob.glob("/opt/homebrew/opt/python@3.*/bin/python3.*")) + sorted(glob.glob(os.path.expanduser("~/.local/share/uv/python/cpython-3.1*/bin/python3.*"))); \
